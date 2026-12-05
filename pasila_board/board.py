@@ -29,6 +29,7 @@ def load_departure_board(
     station_code: str,
     store: DepartureStore | None = None,
     via_station_code: str | None = None,
+    via_exclude: bool = False,
 ) -> DepartureBoard:
     """Hae junat, tallenna ne tarvittaessa ja palauta lähtötaulu."""
     now = datetime.now(ZoneInfo(settings.timezone_name))
@@ -48,6 +49,7 @@ def load_departure_board(
             limit=settings.display_limit,
             hub_codes=settings.destination_hub_codes,
             via_station_code=via_station_code,
+            via_exclude=via_exclude,
         )
         if via_station_code is None:
             break

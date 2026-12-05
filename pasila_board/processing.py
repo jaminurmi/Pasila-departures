@@ -60,6 +60,7 @@ def build_departures(
     limit: int,
     hub_codes: tuple[str, ...] = ("LEN", "HKI"),
     via_station_code: str | None = None,
+    via_exclude: bool = False,
 ) -> list[Departure]:
     """Poimi tulevat lähdöt, järjestä ajan mukaan ja rajaa määrään."""
     departures: list[Departure] = []
@@ -71,6 +72,7 @@ def build_departures(
             timezone_name=timezone_name,
             hub_codes=hub_codes,
             via_station_code=via_station_code,
+            via_exclude=via_exclude,
         ):
             compare_at = (
                 departure.scheduled_local
@@ -93,6 +95,7 @@ def _departures_from_train(
     timezone_name: str,
     hub_codes: tuple[str, ...],
     via_station_code: str | None,
+    via_exclude: bool = False,
 ) -> Iterator[Departure]:
     """Yksi rivi kutakin aseman kaupallista DEPARTURE-tapahtumaa kohti.
 
@@ -105,13 +108,17 @@ def _departures_from_train(
             continue
         if isinstance(row.get("actualTime"), str):
             continue
-        if via_station_code and not stops_at_after_departure(
-            rows,
-            index,
-            station_code,
-            via_station_code,
-        ):
-            continue
+        if via_station_code:
+            stops = stops_at_after_departure(
+                rows,
+                index,
+                station_code,
+                via_station_code,
+            )
+            if via_exclude and stops:
+                continue
+            if not via_exclude and not stops:
+                continue
         departure = _departure_from_row(
             train,
             row,

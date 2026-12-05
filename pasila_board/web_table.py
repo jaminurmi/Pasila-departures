@@ -9,7 +9,6 @@ import pandas as pd
 from datetime import datetime
 
 from pasila_board.display import (
-    MISSING_ESTIMATE,
     MISSING_TRACK,
     format_destination,
     format_leave_home,
@@ -20,11 +19,10 @@ from pasila_board.processing import (
     leave_home_deadline,
     missed_leave_home,
 )
-from pasila_board.storage import DelayBucket
 
 CANCELLED_STYLE = "background-color: rgba(74, 16, 16, 0.25); color: #ff8a80"
 DELAYED_STYLE = "background-color: rgba(107, 21, 21, 0.25); color: #ff6b6b"
-MISSED_STYLE = "background-color: #e9ecef; color: #6c757d"
+MISSED_STYLE = "background-color: rgba(255, 255, 255, 0.08);"
 LEAVE_HOME_COLUMN = "Lähde viimeistään"
 
 
@@ -66,13 +64,37 @@ def departures_frame(
 VISIBLE_COLUMNS = ["Linja", "Määränpää", "Lähtö", "Raide"]
 _ROW_LINE = "box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.25);"
 _HEADER_LINE = "box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.7);"
-_COLUMN_LAYOUT = {
-    "Linja": "width:3.2rem;text-align:center;white-space:nowrap;",
-    "Määränpää": "text-align:left;",
-    "Lähtö": "width:7.2rem;text-align:center;white-space:nowrap;",
-    "Raide": "width:3.4rem;text-align:center;white-space:nowrap;",
-    LEAVE_HOME_COLUMN: "width:8.5rem;text-align:right;white-space:nowrap;",
+_COLUMN_CLASS = {
+    "Linja": "col-linja",
+    "Määränpää": "col-dest",
+    "Lähtö": "col-lahto",
+    "Raide": "col-raide",
+    LEAVE_HOME_COLUMN: "col-leave",
 }
+_TABLE_CSS = """
+.pasila-table-wrap{width:100%;height:calc(100dvh - 18.5rem);max-height:calc(100dvh - 18.5rem);
+overflow:hidden;padding-bottom:0.75rem;box-sizing:border-box;}
+table.pasila-departures{width:100%;height:100%;border-collapse:collapse;border:0;
+table-layout:fixed;font-size:clamp(0.78rem,1.4vh,1.1rem);}
+table.pasila-departures th,table.pasila-departures td{border:0;
+padding:clamp(0.08rem,0.5vh,0.42rem) clamp(0.35rem,0.8vw,0.9rem);}
+table.pasila-departures .col-linja{width:12%;text-align:center;white-space:nowrap;}
+table.pasila-departures .col-dest{text-align:left;}
+table.pasila-departures .col-lahto{width:18%;text-align:center;white-space:nowrap;}
+table.pasila-departures .col-raide{width:12%;text-align:center;white-space:nowrap;}
+table.pasila-departures .col-leave{width:22%;text-align:left;white-space:nowrap;padding-left:1.5rem;}
+@media (min-width:1100px){
+table.pasila-departures .col-linja{width:8%;}
+table.pasila-departures .col-lahto{width:14%;}
+table.pasila-departures .col-raide{width:10%;}
+table.pasila-departures .col-leave{width:20%;padding-left:2.25rem;}
+}
+@media (max-width:700px){
+.pasila-table-wrap{height:calc(100dvh - 21rem);max-height:calc(100dvh - 21rem);}
+table.pasila-departures .col-dest{white-space:normal;}
+table.pasila-departures .col-leave{padding-left:0.75rem;}
+}
+"""
 
 
 def departures_table_html(frame: pd.DataFrame) -> str:
@@ -85,35 +107,47 @@ def departures_table_html(frame: pd.DataFrame) -> str:
         if "_missed" in frame.columns
         else [False] * len(frame)
     )
+    fills = [
+        _row_fill(cancelled[index], missed[index], delayed[index])
+        for index in range(len(frame))
+    ]
+    return _html_table(frame, visible_names, row_fills=fills)
+
+
+def _html_table(
+    frame: pd.DataFrame,
+    columns: list[str],
+    *,
+    row_fills: list[str] | None = None,
+) -> str:
     header_cells = "".join(
-        f'<th style="border:0;{_HEADER_LINE}padding:0.28rem 0.4rem;'
-        f'font-weight:600;{_column_layout(name)}">'
+        f'<th class="{_column_class(name)}" style="{_HEADER_LINE}font-weight:600">'
         f"{html.escape(name)}</th>"
-        for name in visible_names
+        for name in columns
     )
     body_rows = []
     for index, row in frame.iterrows():
         row_index = int(index)
-        fill = _row_fill(cancelled[row_index], missed[row_index], delayed[row_index])
+        fill = row_fills[row_index] if row_fills else ""
         cells = "".join(
-            f'<td style="border:0;{_ROW_LINE}padding:0.28rem 0.4rem;'
-            f'{_column_layout(name)}{fill}">'
+            f'<td class="{_column_class(name)}" style="{_ROW_LINE}{fill}">'
             f"{html.escape(str(row[name]))}</td>"
-            for name in visible_names
+            for name in columns
         )
         body_rows.append(f"<tr>{cells}</tr>")
     body = "".join(body_rows)
     return (
-        '<table class="pasila-departures" style="width:100%;border-collapse:collapse;'
-        'table-layout:fixed;border:0">'
+        f"<style>{_TABLE_CSS}</style>"
+        '<div class="pasila-table-wrap">'
+        '<table class="pasila-departures">'
         f"<thead><tr>{header_cells}</tr></thead>"
         f"<tbody>{body}</tbody>"
-        "</table>"
+        "</table></div>"
     )
 
 
-def _column_layout(name: str) -> str:
-    return _COLUMN_LAYOUT.get(name, "text-align:left;")
+def _column_class(name: str) -> str:
+    return _COLUMN_CLASS.get(name, "col-dest")
 
 
 def _visible_column_names(frame: pd.DataFrame) -> list[str]:
@@ -131,22 +165,3 @@ def _row_fill(cancelled: bool, missed: bool, delayed: bool) -> str:
     if delayed:
         return f"{DELAYED_STYLE};"
     return ""
-
-
-def stats_frame(buckets: list[DelayBucket], group_column: str) -> pd.DataFrame:
-    """Tilastorivit Streamlit-taulukoksi."""
-    return pd.DataFrame(
-        [
-            {
-                group_column: item.label,
-                "Havaintoja": item.sample_count,
-                "Myöhässä": item.delayed_count,
-                "Keskim. myöhästyminen (min)": (
-                    f"{item.average_delay_minutes:.1f}"
-                    if item.average_delay_minutes is not None
-                    else MISSING_ESTIMATE
-                ),
-            }
-            for item in buckets
-        ]
-    )

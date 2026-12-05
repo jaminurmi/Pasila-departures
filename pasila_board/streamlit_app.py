@@ -10,11 +10,15 @@ import streamlit as st
 from pasila_board.board import load_departure_board
 from pasila_board.client import DigitrafficClient, DigitrafficError
 from pasila_board.config import SETTINGS
-from pasila_board.layout import apply_page_chrome, render_profile_form, render_top_bar
+from pasila_board.layout import (
+    apply_page_chrome,
+    render_direction_filter,
+    render_top_bar,
+)
 from pasila_board.stations import StationDirectory
-from pasila_board.storage import DepartureStore
+from pasila_board.storage import DepartureStore, UserProfile
 from pasila_board.travel import DigitransitClient, TravelError, resolve_travel_seconds
-from pasila_board.web_table import departures_frame, departures_table_html, stats_frame
+from pasila_board.web_table import departures_frame, departures_table_html
 
 
 @st.cache_resource
@@ -50,22 +54,35 @@ def main() -> None:
     apply_page_chrome(SETTINGS)
     store = _store(4)
     profile = store.load_profile()
-    updated = render_profile_form(profile, SETTINGS)
-    if updated is not None:
-        store.save_profile(updated)
-        profile = updated
-    travel_seconds, travel_error = _travel_seconds_or_error(store, profile)
-    render_top_bar(
+    updated = render_top_bar(
+        profile,
         app_name=SETTINGS.app_name,
         station_name=SETTINGS.station_display_names.get(
             SETTINGS.station_code,
             SETTINGS.station_code,
         ),
-        given_name=profile.given_name,
-        family_name=profile.family_name,
-        address=profile.address,
     )
-    departing_board(profile.direction_code, travel_seconds, travel_error)
+    if updated is not None:
+        store.save_profile(updated)
+        profile = updated
+    direction_code = render_direction_filter(profile, SETTINGS)
+    if direction_code != profile.direction_code:
+        profile = UserProfile(
+            given_name=profile.given_name,
+            family_name=profile.family_name,
+            address=profile.address,
+            direction_code=direction_code,
+        )
+        store.save_profile(profile)
+    travel_seconds, travel_error = _travel_seconds_or_error(store, profile)
+    via_station: str | None = None
+    via_exclude = False
+    if direction_code == SETTINGS.direction_filter_code:
+        via_station = SETTINGS.direction_filter_code
+    elif direction_code == SETTINGS.other_direction_code:
+        via_station = SETTINGS.direction_filter_code
+        via_exclude = True
+    departing_board(via_station, travel_seconds, travel_error, via_exclude)
     st.caption(SETTINGS.source_attribution)
 
 
@@ -103,18 +120,26 @@ def _should_hide_leave_home(message: str) -> bool:
 
 @st.fragment(run_every=SETTINGS.refresh_interval_seconds)
 def departing_board(
-    via_station_code: str,
+    via_station_code: str | None,
     travel_seconds: int | None,
     travel_error: str | None,
+    via_exclude: bool = False,
 ) -> None:
-    """Päivitä Pasilan lähtötaulu ilman koko sivun uudelleenajoa."""
-    _render_live_table(via_station_code, travel_seconds, travel_error)
+    """Päivitä taulu ilman koko sivun uudelleenajoa."""
+    _render_live_table(
+        via_station_code,
+        travel_seconds,
+        travel_error,
+        via_exclude=via_exclude,
+    )
 
 
 def _render_live_table(
-    via_station_code: str,
+    via_station_code: str | None,
     travel_seconds: int | None,
     travel_error: str | None,
+    *,
+    via_exclude: bool = False,
 ) -> None:
     station_code = SETTINGS.station_code
     try:
@@ -125,10 +150,10 @@ def _render_live_table(
             station_code,
             _store(4),
             via_station_code=via_station_code,
+            via_exclude=via_exclude,
         )
     except DigitrafficError as exc:
         st.error(str(exc))
-        _render_delay_stats(station_code)
         return
 
     if travel_error:
@@ -145,37 +170,6 @@ def _render_live_table(
             now=now if travel_seconds is not None else None,
         )
         st.html(departures_table_html(frame), width="stretch")
-
-    _render_delay_stats(station_code)
-
-
-def _render_delay_stats(station_code: str) -> None:
-    """Näytä tallennetut myöhästymiset linjoittain ja kellonajoittain."""
-    store = _store(4)
-    by_line = store.delay_stats_by_line(station_code)
-    by_hour = store.delay_stats_by_hour(station_code)
-    st.subheader("Myöhästymistilasto")
-    if not by_line and not by_hour:
-        st.info("Ei vielä tilastoja tältä asemalta.")
-        return
-
-    left, right = st.columns(2)
-    with left:
-        st.caption("Linjoittain")
-        if by_line:
-            st.dataframe(stats_frame(by_line, "Linja"), hide_index=True, width="stretch")
-        else:
-            st.info("Ei linjatilastoja.")
-    with right:
-        st.caption("Kellonajoittain")
-        if by_hour:
-            st.dataframe(
-                stats_frame(by_hour, "Kello"),
-                hide_index=True,
-                width="stretch",
-            )
-        else:
-            st.info("Ei kellonaikatilastoja.")
 
 
 if __name__ == "__main__":

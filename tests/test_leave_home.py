@@ -70,4 +70,4 @@ def test_missed_row_is_gray_in_table() -> None:
     )
     assert LEAVE_HOME_COLUMN in html
     assert "ei ehdi" in html
-    assert "#e9ecef" in html
+    assert "rgba(255, 255, 255, 0.08)" in html

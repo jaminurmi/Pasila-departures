@@ -331,3 +331,10 @@ def test_direction_filter_keeps_only_trains_that_stop_at_target() -> None:
     )
     assert [item.destination_code for item in to_airport] == ["LEN"]
     assert [item.destination_code for item in to_helsinki] == ["HKI"]
+    others = build_departures(
+        [_p_train_both_legs(), westbound],
+        via_station_code="HKI",
+        via_exclude=True,
+        **common,
+    )
+    assert [item.destination_code for item in others] == ["LEN", "LPV"]

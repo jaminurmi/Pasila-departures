@@ -25,13 +25,12 @@ class Settings:
     departing_trains: int = 40
     max_departing_trains: int = 120
     display_limit: int = 15
-    default_direction_code: str = "HKI"
-    direction_labels: dict[str, str] = field(
-        default_factory=lambda: {
-            "HKI": "Helsingin päärautatieasema",
-            "LEN": "Lentokenttä",
-        }
-    )
+    default_direction_code: str = "ALL"
+    all_trains_direction_code: str = "ALL"
+    other_direction_code: str = "OTHER"
+    direction_filter_code: str = "HKI"
+    direction_filter_label: str = "Päärautatieasema"
+    direction_other_label: str = "Muut suunnat"
     train_categories: str = "Commuter"
     timezone_name: str = "Europe/Helsinki"
     database_path: Path = Path("data/departures.sqlite")

@@ -11,13 +11,66 @@ from pasila_board.storage import UserProfile
 
 _PAGE_CSS = """
 <style>
+    html, body, [data-testid="stAppViewContainer"], .stApp, .stMain {
+        height: 100dvh;
+        max-height: 100dvh;
+        overflow: hidden;
+    }
+    .stMain, [data-testid="stMain"] {
+        overflow: hidden;
+    }
     .block-container {
-        padding-top: 1rem;
-        padding-bottom: 1rem;
-        max-width: 1100px;
+        padding-top: 0.6rem;
+        padding-bottom: 0.5rem;
+        padding-left: 1rem;
+        padding-right: 1rem;
+        max-width: min(96vw, 1600px);
+        height: 100dvh;
+        max-height: 100dvh;
+        overflow: hidden;
+    }
+    [data-testid="stVerticalBlock"] {
+        gap: 0.35rem;
+    }
+    footer, [data-testid="stBottomBlockContainer"],
+    .stAppDeployButton {
+        display: none !important;
+    }
+    [data-testid="stCaptionContainer"] p {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 0.75rem;
+        margin: 0;
+    }
+    @media (min-width: 1400px) {
+        .block-container {
+            max-width: min(94vw, 1760px);
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+        }
+    }
+    @media (min-width: 1800px) {
+        .block-container {
+            max-width: min(92vw, 1920px);
+        }
+    }
+    @media (max-width: 700px) {
+        .block-container {
+            padding-top: 0.45rem;
+            padding-left: 0.6rem;
+            padding-right: 0.6rem;
+        }
+        [data-testid="stHorizontalBlock"] {
+            flex-wrap: wrap;
+            gap: 0.25rem 0;
+        }
+        [data-testid="stHorizontalBlock"] > div {
+            min-width: min(100%, 12rem);
+        }
     }
     .pasila-app-name {
-        font-size: 1.35rem;
+        font-size: clamp(1.15rem, 1rem + 1vw, 1.7rem);
         font-weight: 650;
         margin: 0;
         line-height: 1.25;
@@ -26,19 +79,28 @@ _PAGE_CSS = """
         margin: 0.15rem 0 0 0;
         color: #444;
         line-height: 1.3;
+        font-size: clamp(0.9rem, 0.8rem + 0.4vw, 1.1rem);
     }
     .pasila-user-name {
         font-weight: 600;
         text-align: right;
         margin: 0;
         line-height: 1.25;
+        overflow-wrap: anywhere;
     }
     .pasila-user-address {
         text-align: right;
         margin: 0.15rem 0 0 0;
         color: #444;
-        font-size: 0.9rem;
+        font-size: clamp(0.8rem, 0.75rem + 0.3vw, 0.95rem);
         line-height: 1.3;
+        overflow-wrap: anywhere;
+    }
+    @media (max-width: 700px) {
+        .pasila-user-name,
+        .pasila-user-address {
+            text-align: left;
+        }
     }
     .pasila-profile-hint {
         color: inherit;
@@ -53,6 +115,39 @@ _PAGE_CSS = """
     .pasila-profile-hint svg {
         flex-shrink: 0;
         margin-top: 0.12rem;
+    }
+    .pasila-direction-label {
+        display: block !important;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin: 0 0 0 0.10rem !important;
+        line-height: 1.2;
+        white-space: nowrap;
+        position: relative;
+        z-index: 1;
+    }
+    [data-testid="stMarkdownContainer"]:has(.pasila-direction-label) {
+        margin-bottom: 0.45rem !important;
+        padding-bottom: 0.1rem;
+    }
+    .st-key-pasila_dir_up,
+    .st-key-pasila_dir_down {
+        position: relative;
+        z-index: 0;
+        width: auto !important;
+        flex: 0 0 auto !important;
+    }
+    .st-key-pasila_dir_up button,
+    .st-key-pasila_dir_down button {
+        min-height: 1.7rem !important;
+        height: 1.7rem !important;
+        font-size: 0.78rem !important;
+        line-height: 1.2 !important;
+    }
+    [data-testid="stSidebar"],
+    [data-testid="stSidebarCollapsedControl"] {
+        display: none !important;
+        visibility: hidden;
     }
 </style>
 """
@@ -75,67 +170,52 @@ def apply_page_chrome(settings: Settings) -> None:
     st.set_page_config(
         page_title=settings.app_name,
         layout="wide",
-        initial_sidebar_state="expanded",
+        initial_sidebar_state="collapsed",
     )
     st.markdown(_PAGE_CSS, unsafe_allow_html=True)
 
 
 def render_top_bar(
+    profile: UserProfile,
     *,
     app_name: str,
     station_name: str,
-    given_name: str = "",
-    family_name: str = "",
-    address: str = "",
-) -> None:
-    """Yläpalkki: vasemmalla sovellus ja asema, oikealla käyttäjä."""
-    full_name = " ".join(part for part in (given_name, family_name) if part).strip()
+) -> UserProfile | None:
+    """Yläpalkki: vasemmalla sovellus, oikealla käyttäjä ja profiilipainike."""
+    full_name = " ".join(
+        part for part in (profile.given_name, profile.family_name) if part
+    ).strip()
+    updated: UserProfile | None = None
     with st.container():
-        left, right = st.columns([2, 1], vertical_alignment="top")
+        left, user, action = st.columns([2.2, 1.5, 0.7], vertical_alignment="center")
         with left:
             st.markdown(
                 f'<p class="pasila-app-name">{html.escape(app_name)}</p>'
                 f'<p class="pasila-station">{html.escape(station_name)}</p>',
                 unsafe_allow_html=True,
             )
-        with right:
+        with user:
             st.markdown(
                 f'<p class="pasila-user-name">'
                 f'{html.escape(full_name) if full_name else "Ei nimeä"}</p>'
                 f'<p class="pasila-user-address">'
-                f'{html.escape(address) if address else "Ei osoitetta"}</p>',
+                f'{html.escape(profile.address) if profile.address else "Ei osoitetta"}</p>',
                 unsafe_allow_html=True,
             )
+        with action:
+            with st.popover("Profiili"):
+                updated = render_profile_form(profile)
     st.divider()
+    return updated
 
 
-def render_profile_form(
-    profile: UserProfile,
-    settings: Settings,
-) -> UserProfile | None:
-    """Sivupalkin lomake. Palauttaa uuden profiilin vain tallennuksessa."""
-    labels = settings.direction_labels
-    codes = list(labels)
-    default_index = (
-        codes.index(profile.direction_code)
-        if profile.direction_code in labels
-        else codes.index(settings.default_direction_code)
-        if settings.default_direction_code in labels
-        else 0
-    )
-    with st.sidebar:
-        st.header("Profiili")
-        with st.form("user_profile"):
-            given_name = st.text_input("Etunimi", value=profile.given_name)
-            family_name = st.text_input("Sukunimi", value=profile.family_name)
-            address = st.text_input("Osoite", value=profile.address)
-            direction_code = st.radio(
-                "Suunta",
-                options=codes,
-                index=default_index,
-                format_func=lambda code: labels[code],
-            )
-            submitted = st.form_submit_button("Tallenna")
+def render_profile_form(profile: UserProfile) -> UserProfile | None:
+    """Profiililomake. Palauttaa uuden profiilin vain tallennuksessa."""
+    with st.form("user_profile"):
+        given_name = st.text_input("Etunimi", value=profile.given_name)
+        family_name = st.text_input("Sukunimi", value=profile.family_name)
+        address = st.text_input("Osoite", value=profile.address)
+        submitted = st.form_submit_button("Tallenna")
         if not profile.address.strip():
             st.markdown(
                 f'<p class="pasila-profile-hint">{_INFO_ICON}'
@@ -144,10 +224,57 @@ def render_profile_form(
             )
     if not submitted:
         return None
-    chosen = direction_code if direction_code in labels else settings.default_direction_code
     return UserProfile(
         given_name=given_name,
         family_name=family_name,
         address=address,
-        direction_code=chosen,
+        direction_code=profile.direction_code,
     )
+
+
+_DIRECTION_KEY = "pasila_direction_code"
+
+
+def render_direction_filter(profile: UserProfile, settings: Settings) -> str:
+    """Suuntapainikkeet taulun yläpuolella. Kumpikin voidaan jättää pois päältä."""
+    _ = profile
+    if _DIRECTION_KEY not in st.session_state:
+        st.session_state[_DIRECTION_KEY] = settings.all_trains_direction_code
+
+    current = st.session_state[_DIRECTION_KEY]
+    st.markdown(
+        '<p class="pasila-direction-label">Suunta</p>',
+        unsafe_allow_html=True,
+    )
+    up_col, down_col, _spacer = st.columns([1.35, 1.2, 4.4], gap="small")
+    with up_col:
+        up_clicked = st.button(
+            f":material/arrow_upward: {settings.direction_filter_label}",
+            key="pasila_dir_up",
+            type="primary"
+            if current == settings.direction_filter_code
+            else "secondary",
+            help="Näytä junat kohti päärautatieasemaa.",
+        )
+    with down_col:
+        down_clicked = st.button(
+            f":material/arrow_downward: {settings.direction_other_label}",
+            key="pasila_dir_down",
+            type="primary"
+            if current == settings.other_direction_code
+            else "secondary",
+            help="Näytä muut lähdöt.",
+        )
+    if up_clicked:
+        if current == settings.direction_filter_code:
+            st.session_state[_DIRECTION_KEY] = settings.all_trains_direction_code
+        else:
+            st.session_state[_DIRECTION_KEY] = settings.direction_filter_code
+        st.rerun()
+    if down_clicked:
+        if current == settings.other_direction_code:
+            st.session_state[_DIRECTION_KEY] = settings.all_trains_direction_code
+        else:
+            st.session_state[_DIRECTION_KEY] = settings.other_direction_code
+        st.rerun()
+    return st.session_state[_DIRECTION_KEY]
