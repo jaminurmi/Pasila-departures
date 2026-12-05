@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import base64
 import html
+from pathlib import Path
 
 import pandas as pd
 
@@ -24,6 +26,17 @@ CANCELLED_STYLE = "background-color: rgba(74, 16, 16, 0.25); color: #ff8a80"
 DELAYED_STYLE = "background-color: rgba(107, 21, 21, 0.25); color: #ff6b6b"
 MISSED_STYLE = "background-color: rgba(255, 255, 255, 0.08);"
 LEAVE_HOME_COLUMN = "Lähde viimeistään"
+_HSL_LOGO_PATH = Path(__file__).resolve().parent.parent / "docs" / "Hsl-logo.png"
+
+
+def _hsl_logo_src() -> str:
+    if not _HSL_LOGO_PATH.is_file():
+        return ""
+    encoded = base64.b64encode(_HSL_LOGO_PATH.read_bytes()).decode("ascii")
+    return f"data:image/png;base64,{encoded}"
+
+
+_HSL_LOGO_SRC = _hsl_logo_src()
 
 
 def departures_frame(
@@ -78,13 +91,16 @@ table.pasila-departures{width:100%;height:100%;border-collapse:collapse;border:0
 table-layout:fixed;font-size:clamp(0.78rem,1.4vh,1.1rem);}
 table.pasila-departures th,table.pasila-departures td{border:0;
 padding:clamp(0.08rem,0.5vh,0.42rem) clamp(0.35rem,0.8vw,0.9rem);}
-table.pasila-departures .col-linja{width:12%;text-align:center;white-space:nowrap;}
+table.pasila-departures .col-linja{width:16%;text-align:center;white-space:nowrap;}
+table.pasila-departures .linja-with-logo{display:inline-flex;align-items:center;
+justify-content:center;gap:0.35rem;vertical-align:middle;}
+table.pasila-departures .hsl-logo{height:1.05em;width:auto;display:block;flex-shrink:0;}
 table.pasila-departures .col-dest{text-align:left;}
 table.pasila-departures .col-lahto{width:18%;text-align:center;white-space:nowrap;}
 table.pasila-departures .col-raide{width:12%;text-align:center;white-space:nowrap;}
 table.pasila-departures .col-leave{width:22%;text-align:left;white-space:nowrap;padding-left:1.5rem;}
 @media (min-width:1100px){
-table.pasila-departures .col-linja{width:8%;}
+table.pasila-departures .col-linja{width:12%;}
 table.pasila-departures .col-lahto{width:14%;}
 table.pasila-departures .col-raide{width:10%;}
 table.pasila-departures .col-leave{width:20%;padding-left:2.25rem;}
@@ -131,7 +147,7 @@ def _html_table(
         fill = row_fills[row_index] if row_fills else ""
         cells = "".join(
             f'<td class="{_column_class(name)}" style="{_ROW_LINE}{fill}">'
-            f"{html.escape(str(row[name]))}</td>"
+            f"{_cell_html(name, row[name])}</td>"
             for name in columns
         )
         body_rows.append(f"<tr>{cells}</tr>")
@@ -148,6 +164,17 @@ def _html_table(
 
 def _column_class(name: str) -> str:
     return _COLUMN_CLASS.get(name, "col-dest")
+
+
+def _cell_html(name: str, value: object) -> str:
+    text = html.escape(str(value))
+    if name != "Linja" or not _HSL_LOGO_SRC:
+        return text
+    return (
+        '<span class="linja-with-logo">'
+        f'<img class="hsl-logo" src="{_HSL_LOGO_SRC}" alt="" />'
+        f"{text}</span>"
+    )
 
 
 def _visible_column_names(frame: pd.DataFrame) -> list[str]:

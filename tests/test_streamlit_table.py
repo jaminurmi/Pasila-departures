@@ -29,6 +29,9 @@ def test_cancelled_and_delayed_rows_use_red_background() -> None:
     assert "Ennuste" not in html
     assert "_cancelled" not in html
     assert "box-shadow: inset 0 -1px 0" in html
+    assert "hsl-logo" in html
+    assert "linja-with-logo" in html
+    assert "data:image/png;base64," in html
 
 
 def _departure(**overrides: object) -> Departure:
