@@ -1,6 +1,6 @@
 # Pasila departures
 
-**Course report (Finnish):** [RAPORTTI.md](RAPORTTI.md)
+This started as a school project. After the course, the app stays in personal use and may still change.
 
 Shows the next departing commuter trains from Pasila (PSL) using Digitraffic’s open Rail API. The table lists line, destination, departure time (Europe/Helsinki, with +minutes when delayed), track, and — when an address is set — the latest time to leave home. Cancelled and delayed rows are red; trains you can no longer catch are gray.
 
