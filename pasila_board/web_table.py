@@ -85,30 +85,35 @@ _COLUMN_CLASS = {
     LEAVE_HOME_COLUMN: "col-leave",
 }
 _TABLE_CSS = """
-.pasila-table-wrap{width:100%;height:calc(100dvh - 18.5rem);max-height:calc(100dvh - 18.5rem);
-overflow:hidden;padding-bottom:0.75rem;box-sizing:border-box;}
-table.pasila-departures{width:100%;height:100%;border-collapse:collapse;border:0;
-table-layout:fixed;font-size:clamp(0.78rem,1.4vh,1.1rem);}
+.pasila-table-wrap{width:100%;height:auto;max-height:none;
+overflow:visible;padding:0;margin-bottom:0.5rem;box-sizing:border-box;}
+table.pasila-departures{width:100%;height:auto;border-collapse:collapse;border:0;
+table-layout:fixed;font-size:clamp(0.92rem,1.85vh,1.28rem);}
 table.pasila-departures th,table.pasila-departures td{border:0;
-padding:clamp(0.08rem,0.5vh,0.42rem) clamp(0.35rem,0.8vw,0.9rem);}
-table.pasila-departures .col-linja{width:16%;text-align:center;white-space:nowrap;}
+padding:clamp(0.48rem,1.7vh,0.95rem) 0.55rem;line-height:1.5;
+min-height:2.4em;}
+table.pasila-departures .col-linja{width:6.8rem;text-align:left;white-space:nowrap;
+padding-left:0.35rem;}
 table.pasila-departures .linja-with-logo{display:inline-flex;align-items:center;
-justify-content:center;gap:0.35rem;vertical-align:middle;}
-table.pasila-departures .hsl-logo{height:1.05em;width:auto;display:block;flex-shrink:0;}
+justify-content:flex-start;gap:0.3rem;vertical-align:middle;}
+table.pasila-departures .hsl-logo{height:1.15em;width:auto;display:block;flex-shrink:0;}
 table.pasila-departures .col-dest{text-align:left;}
-table.pasila-departures .col-lahto{width:18%;text-align:center;white-space:nowrap;}
-table.pasila-departures .col-raide{width:12%;text-align:center;white-space:nowrap;}
-table.pasila-departures .col-leave{width:22%;text-align:left;white-space:nowrap;padding-left:1.5rem;}
-@media (min-width:1100px){
-table.pasila-departures .col-linja{width:12%;}
-table.pasila-departures .col-lahto{width:14%;}
-table.pasila-departures .col-raide{width:10%;}
-table.pasila-departures .col-leave{width:20%;padding-left:2.25rem;}
-}
+table.pasila-departures .col-lahto{width:6.8rem;text-align:right;white-space:nowrap;}
+table.pasila-departures .col-raide{width:4.2rem;text-align:center;white-space:nowrap;}
+table.pasila-departures .col-leave{width:8.8rem;text-align:right;white-space:nowrap;
+padding-left:0.6rem;}
+table.pasila-departures th:last-child,table.pasila-departures td:last-child{
+padding-right:0.35rem;}
 @media (max-width:700px){
-.pasila-table-wrap{height:calc(100dvh - 21rem);max-height:calc(100dvh - 21rem);}
+.pasila-table-wrap{height:auto!important;max-height:none!important;overflow:visible!important;}
+table.pasila-departures{table-layout:auto;font-size:0.82rem;}
+table.pasila-departures th,table.pasila-departures td{
+padding:0.42rem 0.28rem;min-height:0;}
 table.pasila-departures .col-dest{white-space:normal;}
-table.pasila-departures .col-leave{padding-left:0.75rem;}
+table.pasila-departures .col-linja{width:auto;padding-left:0.15rem;}
+table.pasila-departures .col-lahto{width:auto;}
+table.pasila-departures .col-raide{width:auto;}
+table.pasila-departures .col-leave{width:auto;white-space:normal;padding-left:0.35rem;}
 }
 """
 

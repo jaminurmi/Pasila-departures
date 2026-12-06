@@ -18,7 +18,7 @@ def test_cancelled_and_delayed_rows_use_red_background() -> None:
     html = departures_table_html(departures_frame([cancelled, delayed]))
     assert "Linja" in html
     assert "Määränpää" in html
-    assert "text-align:center" in html
+    assert "padding-left:0.35rem" in html
     assert "Lähtö" in html
     assert "Raide" in html
     assert "rgba(107, 21, 21, 0.25)" in html

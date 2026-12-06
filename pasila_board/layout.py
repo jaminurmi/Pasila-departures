@@ -21,13 +21,30 @@ _PAGE_CSS = """
     }
     .block-container {
         padding-top: 0.6rem;
-        padding-bottom: 0.5rem;
-        padding-left: 1rem;
-        padding-right: 1rem;
-        max-width: min(96vw, 1600px);
+        padding-bottom: 1.4rem;
+        padding-left: 0.8rem;
+        padding-right: 0.8rem;
+        max-width: 100%;
         height: 100dvh;
         max-height: 100dvh;
         overflow: hidden;
+    }
+    [data-testid="stHtml"] {
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        height: auto !important;
+        max-height: none !important;
+    }
+    @media (max-height: 950px) {
+        html, body, [data-testid="stAppViewContainer"], .stApp, .stMain,
+        [data-testid="stMain"], .block-container,
+        [data-testid="stMainBlockContainer"] {
+            height: auto !important;
+            max-height: none !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+        }
     }
     [data-testid="stVerticalBlock"] {
         gap: 0.35rem;
@@ -36,6 +53,12 @@ _PAGE_CSS = """
     .stAppDeployButton {
         display: none !important;
     }
+    [data-testid="stCaptionContainer"] {
+        position: relative;
+        z-index: 2;
+        margin-top: 0.85rem !important;
+        padding-bottom: 0.35rem;
+    }
     [data-testid="stCaptionContainer"] p {
         white-space: nowrap;
         overflow: hidden;
@@ -43,23 +66,25 @@ _PAGE_CSS = """
         font-size: 0.75rem;
         margin: 0;
     }
-    @media (min-width: 1400px) {
-        .block-container {
-            max-width: min(94vw, 1760px);
-            padding-left: 1.5rem;
-            padding-right: 1.5rem;
-        }
-    }
-    @media (min-width: 1800px) {
-        .block-container {
-            max-width: min(92vw, 1920px);
-        }
-    }
     @media (max-width: 700px) {
+        html, body, [data-testid="stAppViewContainer"], .stApp, .stMain,
+        [data-testid="stMain"], .block-container,
+        [data-testid="stMainBlockContainer"] {
+            height: auto !important;
+            max-height: none !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            min-height: 100dvh;
+            -webkit-overflow-scrolling: touch;
+        }
         .block-container {
             padding-top: 0.45rem;
-            padding-left: 0.6rem;
-            padding-right: 0.6rem;
+            padding-bottom: 1.25rem;
+            padding-left: 0.55rem;
+            padding-right: 0.55rem;
+        }
+        [data-testid="stCaptionContainer"] p {
+            white-space: normal;
         }
         [data-testid="stHorizontalBlock"] {
             flex-wrap: wrap;
@@ -68,6 +93,51 @@ _PAGE_CSS = """
         [data-testid="stHorizontalBlock"] > div {
             min-width: min(100%, 12rem);
         }
+        .st-key-pasila_dir_up,
+        .st-key-pasila_dir_down {
+            width: auto !important;
+            max-width: 100%;
+        }
+        .st-key-pasila_dir_up button,
+        .st-key-pasila_dir_down button {
+            white-space: normal !important;
+            height: auto !important;
+            min-height: 2rem !important;
+        }
+    }
+    .st-key-pasila_top_bar [data-testid="stHorizontalBlock"] {
+        flex-wrap: nowrap !important;
+        align-items: center;
+        width: 100%;
+    }
+    .st-key-pasila_top_bar [data-testid="stHorizontalBlock"] > div {
+        min-width: 0 !important;
+    }
+    .st-key-pasila_top_bar [data-testid="stHorizontalBlock"] > div:first-child {
+        flex: 1 1 auto !important;
+    }
+    .st-key-pasila_top_bar [data-testid="stHorizontalBlock"] > div:last-child {
+        flex: 0 0 auto !important;
+        width: auto !important;
+        max-width: none !important;
+        display: flex !important;
+        justify-content: flex-end !important;
+        margin-left: auto !important;
+    }
+    .st-key-pasila_top_bar [data-testid="stPopover"] {
+        display: flex;
+        justify-content: flex-end;
+    }
+    .pasila-top-main {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        min-width: 0;
+    }
+    .pasila-top-user {
+        min-width: 0;
+        text-align: right;
     }
     .pasila-app-name {
         font-size: clamp(1.15rem, 1rem + 1vw, 1.7rem);
@@ -99,7 +169,11 @@ _PAGE_CSS = """
     @media (max-width: 700px) {
         .pasila-user-name,
         .pasila-user-address {
-            text-align: left;
+            text-align: right;
+        }
+        .pasila-app-name,
+        .pasila-station {
+            padding-right: 0.25rem;
         }
     }
     .pasila-profile-hint {
@@ -186,20 +260,21 @@ def render_top_bar(
         part for part in (profile.given_name, profile.family_name) if part
     ).strip()
     updated: UserProfile | None = None
-    with st.container():
-        left, user, action = st.columns([2.2, 1.5, 0.7], vertical_alignment="center")
-        with left:
+    with st.container(key="pasila_top_bar"):
+        main, action = st.columns([6.2, 1], vertical_alignment="center")
+        with main:
             st.markdown(
+                '<div class="pasila-top-main">'
+                "<div>"
                 f'<p class="pasila-app-name">{html.escape(app_name)}</p>'
-                f'<p class="pasila-station">{html.escape(station_name)}</p>',
-                unsafe_allow_html=True,
-            )
-        with user:
-            st.markdown(
+                f'<p class="pasila-station">{html.escape(station_name)}</p>'
+                "</div>"
+                '<div class="pasila-top-user">'
                 f'<p class="pasila-user-name">'
                 f'{html.escape(full_name) if full_name else "Ei nimeä"}</p>'
                 f'<p class="pasila-user-address">'
-                f'{html.escape(profile.address) if profile.address else "Ei osoitetta"}</p>',
+                f'{html.escape(profile.address) if profile.address else "Ei osoitetta"}</p>'
+                "</div></div>",
                 unsafe_allow_html=True,
             )
         with action:

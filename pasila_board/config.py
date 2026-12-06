@@ -24,7 +24,7 @@ class Settings:
     refresh_interval_seconds: int = 30
     departing_trains: int = 40
     max_departing_trains: int = 120
-    display_limit: int = 15
+    display_limit: int = 10
     default_direction_code: str = "ALL"
     all_trains_direction_code: str = "ALL"
     other_direction_code: str = "OTHER"
@@ -42,8 +42,7 @@ class Settings:
             "LEN": "Lentokenttä",
         }
     )
-    # st.dataframe height="auto" näyttää vain 10 riviä; content + rivikorkeus
-    # pitää 15 lähtöä näkyvissä ilman taulun sisäistä vieritystä.
+    # Taulu näyttää 10 lähtöä, jotta rivit mahtuvat ruutuun ilman vieritystä.
     table_row_height_px: int = 28
     # P/I-junat palaavat Pasilaan: suunnan päämäärä on LEN tai HKI, ei reitin loppua.
     destination_hub_codes: tuple[str, ...] = ("LEN", "HKI")

@@ -4,7 +4,7 @@ This started as a school project. After the course, the app stays in personal us
 
 Shows the next departing commuter trains from Pasila (PSL) using Digitraffic’s open Rail API. The table lists line, destination, departure time (Europe/Helsinki, with +minutes when delayed), track, and — when an address is set — the latest time to leave home. Cancelled and delayed rows are red; trains you can no longer catch are gray.
 
-The console prints the next 15 departures. The Streamlit view refreshes every 30 seconds, can filter toward Helsinki central station, and stores a local user profile behind a button next to the name.
+The console prints the next 10 departures. The Streamlit view refreshes every 30 seconds, can filter toward Helsinki central station, and stores a local user profile behind a button next to the name.
 
 ## Setup
 
@@ -28,7 +28,7 @@ Register at the [Digitransit API portal](https://digitransit.fi/en/developers/ap
 
 ## Run
 
-Console (Pasila’s next 15 departures; also writes to SQLite):
+Console (Pasila’s next 10 departures; also writes to SQLite):
 
 ```bash
 python -m pasila_board
